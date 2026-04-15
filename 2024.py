@@ -45,7 +45,7 @@ def day3():
 
     do = True
     part1 = part2 = 0
-    for match in re.findall('mul\(\d{1,3},\d{1,3}\)|do\(\)|don\'t\(\)', data):
+    for match in re.findall(r'mul\(\d{1,3},\d{1,3}\)|do\(\)|don\'t\(\)', data):
         if match == 'do()':
             do = True
         elif match == 'don\'t()':
@@ -447,9 +447,9 @@ def day13():
     with open(utils.get_input(YEAR, 13)) as inp:
         line = inp.readline()
         while line:
-            a = np.array(list(map(int, re.match('Button A: X\+(\d+), Y\+(\d+)', line).groups())))
-            b = np.array(list(map(int, re.match('Button B: X\+(\d+), Y\+(\d+)', inp.readline()).groups())))
-            p = np.array(list(map(int, re.match('Prize: X=(\d+), Y=(\d+)', inp.readline()).groups())))
+            a = np.array(list(map(int, re.match(r'Button A: X\+(\d+), Y\+(\d+)', line).groups())))
+            b = np.array(list(map(int, re.match(r'Button B: X\+(\d+), Y\+(\d+)', inp.readline()).groups())))
+            p = np.array(list(map(int, re.match(r'Prize: X=(\d+), Y=(\d+)', inp.readline()).groups())))
             inp.readline()
 
             gcd = np.array([math.gcd(a[0], b[0]), math.gcd(a[1], b[1])])
@@ -498,5 +498,117 @@ def day13():
         print(part2)
 
 
+def day14():
+    positions, velocities = [], []
+    with open(utils.get_input(YEAR, 14)) as inp:
+        for line in inp:
+            p, v = [np.array(list(map(int, data[2:].split(',')))) for data in line.split()]
+            positions.append(p)
+            velocities.append(v)
+    positions = np.array(positions)
+    velocities = np.array(velocities)
+
+    grid = np.zeros((101, 103), dtype=int)
+    for p, v in zip(positions, velocities):
+        new_p = p + 100 * v
+        new_p[0] %= grid.shape[0]
+        new_p[1] %= grid.shape[1]
+        grid[new_p[0], new_p[1]] += 1
+
+    print(np.sum(grid[:50, :51]) * np.sum(grid[51:, :51]) * np.sum(grid[:50, 52:]) * np.sum(grid[51:, 52:]))
+
+    for frame in range(7383 + 10):
+        for p, v in zip(positions, velocities):
+            p[0] = (p[0] + v[0]) % 101
+            p[1] = (p[1] + v[1]) % 103
+        if np.var(positions[:, 0]) < 500 and np.var(positions[:, 1]) < 500:
+            print(frame + 1)
+            break
+
+
+def day15():
+    with open(utils.get_input(YEAR, 15)) as inp:
+        lines = []
+        while line := inp.readline()[:-1]:
+            lines.append(line)
+        symbols_p1 = {'#': -1, '.': 0, 'O': 1, '@': 2}
+        symbols_p2 = {'#': (-1, -1), '.': (0, 0), 'O': (3, 4), '@': (2, 0)}
+
+        grid_p1 = np.array([[symbols_p1[c] for c in line] for line in lines])
+        grid_p2 = np.array([[symbols_p2[c] for c in line] for line in lines]).reshape(
+            (grid_p1.shape[0], 2 * grid_p1.shape[1]))
+        moves = ''.join([line[:-1] for line in inp])
+
+    def print_g(g):
+        symbols_r = {-1: '#', 0: '.', 1: 'O', 2: '@', 3: '[', 4: ']'}
+        g[x, y] = 2
+        print('\n'.join([''.join([symbols_r[g[i_, j_]] for j_ in range(g.shape[1])]) for i_ in range(g.shape[0])]))
+        g[x, y] = 0
+
+    def can_move_p1(grid, i_, j_, di_, dj_):
+        if grid[i_ + di_, j_ + dj_] == -1 or not (
+                grid[i_ + di_, j_ + dj_] == 0 or can_move_p1(grid, i_ + di_, j_ + dj_, di_, dj_)):
+            return False
+        grid[i_ + di_, j_ + dj_], grid[i_, j_] = grid[i_, j_], 0
+        return True
+
+    def can_move_p2(grid, i_, j_, di_, dj_, to_move_):
+        if grid[i_ + di_, j_ + dj_] == -1:
+            return False
+
+        if grid[i_ + di_, j_ + dj_] == 0:
+            to_move_.append((i_, j_))
+            return True
+
+        if not can_move_p2(grid, i_ + di_, j_ + dj_, di_, dj_, to_move_):
+            return False
+        to_move_.append((i_, j_))
+
+        if dj_ == 0:
+            if grid[i_, j_] == 3:
+                if not can_move_p2(grid, i_ + di_, j_ + 1, di_, 0, to_move_):
+                    return False
+                to_move_.append((i_, j_ + 1))
+
+            elif grid[i_, j_] == 4:
+                if not can_move_p2(grid, i_ + di_, j_ - 1, di_, 0, to_move_):
+                    return False
+                to_move_.append((i_, j_ - 1))
+
+        return True
+
+    move_to_increment = {'>': (0, 1), '<': (0, -1), 'v': (1, 0), '^': (-1, 0)}
+
+    # (x,), (y,) = np.where(grid_p1 == 2)
+    # grid_p1[x, y] = 0
+    # for c in moves:
+    #     dx, dy = move_to_increment[c]
+    #     if can_move_p1(grid_p1, x, y, dx, dy):
+    #         x += dx
+    #         y += dy
+    # print(sum(np.array([100, 1]) @ np.where(grid_p1 == 1)))
+
+    (x,), (y,) = np.where(grid_p2 == 2)
+    grid_p2[x, y] = 0
+    print_g(grid_p2)
+
+    for c in moves:
+        if c == '^':
+            pass
+        dx, dy = move_to_increment[c]
+        if can_move_p2(grid_p2, x, y, dx, dy, to_move := []):
+            for i, j in to_move:
+                grid_p2[i + dx, j + dy], grid_p2[i, j] = grid_p2[i, j], 0
+            x += dx
+            y += dy
+        print(c)
+        print(to_move)
+        print_g(grid_p2)
+        if c == '^':
+            break
+
+    print(sum(np.array([100, 1]) @ np.where(grid_p2 == 3)))
+
+
 if __name__ == '__main__':
-    utils.time_me(day13)()
+    utils.time_me(day15)()
