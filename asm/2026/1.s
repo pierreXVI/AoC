@@ -21,7 +21,7 @@ get_3_max_prod:
 	jz		.L_get_3_max_prod__end
 	call	array_argmax_u32
 	movl	$0, (%rdi, %rax, 4)	# Zero id occurence once it is used
-	mov		%rbx, %rdx
+	mov		%rsi, %rdx
 	sub		%rax, %rdx
 	dec		%rdx				# %rdx = id from array index
 	mov		(%rsp), %rax
@@ -89,26 +89,30 @@ _start:
 	# -0x24(%rbp) - 4 * id = occurence of id
 	# Array ends at %rsp (inclusive)
 
-	lea		-0x20(%rbp), %rbx
-	sub		%rsp, %rbx
-	shr		$2, %rbx			# %rbx = number of ids (= 1 + maximum id)
-
+	lea		-0x20(%rbp), %rsi
+	sub		%rsp, %rsi
+	shr		$2, %rsi			# %rbx = array size = number of ids = 1 + maximum id
 	mov		%rsp, %rdi			# %rdi = array start
-	mov		%rbx, %rsi			# %rsi = array size
 	and		$-16, %rsp			# Align stack pointer
 
 	call	get_3_max_prod
 	mov		%rax, -0x18(%rbp)
 
-	xor		%rdx, %rdx
 	call	array_argmax_u32
+	mov		%ecx, %ebx			# %ebx = current max value
+	xor		%rdx, %rdx
 .L_replace_start:				# Replace all value with max - v
 	cmp		%rsi, %rdx
 	jge		.L_replace_end
-	mov		%rax, %rcx
-	sub		(%rsp, %rdx, 4), %rcx
-	mov		%rcx, (%rsp, %rdx, 4)
+	movl	(%rsp, %rdx, 4), %ecx
+	test	%ecx, %ecx
+	jz		.L_replace_skip
+	movl	%ebx, %eax
+	subl	%ecx, %eax
+	movl	%eax, (%rsp, %rdx, 4)
+.L_replace_skip:
 	inc		%rdx
+	jmp		.L_replace_start
 .L_replace_end:
 
 	call	get_3_max_prod

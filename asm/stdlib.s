@@ -232,6 +232,7 @@ array_argmax_u32:
 	# %rdi: array start
 	# %rsi: array length
 	# Returns the maximum value index in %rax, or 0 if array is empty
+	# On output, %rcx is the corresponding maximum, or 0 if array is empty
 	# Uses %rax, %rdx, %rcx, %r8, preserves other registers
 	xor		%rax, %rax				# Argmax
 	xorl	%ecx, %ecx				# Current max
