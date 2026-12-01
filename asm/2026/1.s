@@ -9,6 +9,31 @@ print_input:
 	add		$0x8, %rsp
 	ret
 
+
+get_3_max_prod:
+	# %rdi = array start
+	# %rsi = array length
+	# Zero the three largest values in the array
+	push	$1					# Push result on the stack for alignment
+	mov		$3, %r9
+.L_get_3_max_prod__start:
+	test	%r9, %r9
+	jz		.L_get_3_max_prod__end
+	call	array_argmax_u32
+	movl	$0, (%rdi, %rax, 4)	# Zero id occurence once it is used
+	mov		%rbx, %rdx
+	sub		%rax, %rdx
+	dec		%rdx				# %rdx = id from array index
+	mov		(%rsp), %rax
+	imul	%rdx, %rax
+	mov		%rax, (%rsp)
+	dec		%r9
+	jmp		.L_get_3_max_prod__start
+.L_get_3_max_prod__end:
+	pop		%rax
+	ret
+
+
 _start:
 	mov		%rsp, %rbp			# Initialise stack base pointer
 	sub		$0x20, %rsp
@@ -32,8 +57,6 @@ _start:
 
 	# call	print_input
 	# =================
-
-	movq	$1, -0x18(%rbp)		# Initialise part1 = 1
 
 	movq	-0x08(%rbp), %rbx
 .L_parse_line:
@@ -74,21 +97,22 @@ _start:
 	mov		%rbx, %rsi			# %rsi = array size
 	and		$-16, %rsp			# Align stack pointer
 
-	mov		$3, %r9
-.L_max_occurence_start:
-	test	%r9, %r9
-	jz		.L_max_occurence_end
-	call	array_argmax_u32
-	movl	$0, (%rdi, %rax, 4)	# Zero id occurence once it is used
-	mov		%rbx, %rdx
-	sub		%rax, %rdx
-	dec		%rdx				# %rdx = id from array index
-	mov		-0x18(%rbp), %rax
-	imul	%rdx, %rax
+	call	get_3_max_prod
 	mov		%rax, -0x18(%rbp)
-	dec		%r9
-	jmp		.L_max_occurence_start
-.L_max_occurence_end:
+
+	xor		%rdx, %rdx
+	call	array_argmax_u32
+.L_replace_start:				# Replace all value with max - v
+	cmp		%rsi, %rdx
+	jge		.L_replace_end
+	mov		%rax, %rcx
+	sub		(%rsp, %rdx, 4), %rcx
+	mov		%rcx, (%rsp, %rdx, 4)
+	inc		%rdx
+.L_replace_end:
+
+	call	get_3_max_prod
+	mov		%rax, -0x20(%rbp)
 
 	# =================
 	lea		part_1_msg(%rip), %rdi
