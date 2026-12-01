@@ -2,13 +2,16 @@ import os
 import pathlib
 import time
 
-import numpy as np
 import requests
 
 import aoc_session_cookie
 
+try:
+    import numpy as np
+    np.set_printoptions(linewidth=300)
+except ImportError:
+    pass
 
-np.set_printoptions(linewidth=300)
 
 ROOT = pathlib.Path(__file__).parent.parent / "data"
 # ROOT = pathlib.Path(subprocess.run(['git', 'rev-parse', '--show-toplevel'], capture_output=True, text=True).stdout.rstrip()) / "data"

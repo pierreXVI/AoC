@@ -58,6 +58,7 @@ __wrong_argc:
 	call	print_string
 
 	pop		%rdi
+	dec		%rdi
 	call	print_u64
 
 	mov		$60, %rax
