@@ -168,25 +168,19 @@ parse_i64:
 .global	max_u64
 max_u64:
 	# %rax = max(%rdi, %rsi)
-	# Uses %rax, %rdi, %rsi
-	cmp		%rsi, %rdi
-	jl		.L_max_u64_rsi
-	mov		%rdi, %rax
-	ret
-.L_max_u64_rsi:
+	# Uses %rax
 	mov		%rsi, %rax
+	cmp		%rsi, %rdi
+	cmova	%rdi, %rax
 	ret
 
 .global	max_i64
 max_i64:
 	# %rax = max(%rdi, %rsi)
-	# Uses %rax, %rdi, %rsi
-	cmp		%rsi, %rdi
-	jb		.L_max_i64_rsi
-	mov		%rdi, %rax
-	ret
-.L_max_i64_rsi:
+	# Uses %rax
 	mov		%rsi, %rax
+	cmp		%rsi, %rdi
+	cmovg	%rdi, %rax
 	ret
 
 
@@ -230,6 +224,28 @@ copy_string:
 .L_copy_string__end:
 	sub		%rdx, %rdi
 	sub		%rdx, %rsi
+	ret
+
+
+.global array_argmax_u32
+array_argmax_u32:
+	# %rdi: array start
+	# %rsi: array length
+	# Returns the maximum value index in %rax, or 0 if array is empty
+	# Uses %rax, %rdx, %rcx, %r8, preserves other registers
+	xor		%rax, %rax				# Argmax
+	xorl	%ecx, %ecx				# Current max
+	xor		%rdx, %rdx				# Current index
+.L_array_argmax_u32__start:
+	cmp		%rsi, %rdx
+	jge		.L_array_argmax_u32__end
+	movl	(%rdi, %rdx, 4), %r8d
+	cmpl	%ecx, %r8d
+	cmovg	%r8d, %ecx
+	cmovg	%rdx, %rax
+	inc		%rdx
+	jmp		.L_array_argmax_u32__start
+.L_array_argmax_u32__end:
 	ret
 
 
