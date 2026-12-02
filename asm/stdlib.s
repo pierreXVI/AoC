@@ -227,6 +227,26 @@ copy_string:
 	ret
 
 
+.global count_char
+count_char:
+	# %rsi: buffer start
+	# %rsi: buffer length
+	# %dl: char
+	# Uses %rax, %rdi, %rsi, preserves other registers
+	xor		%rax, %rax
+	add		%rdi, %rsi
+.L_count_char__start:
+	cmp		%rsi, %rdi
+	jge		.L_count_char__end
+	inc		%rdi
+	cmpb	%dl, -1(%rdi)
+	jne		.L_count_char__start
+	inc		%rax
+	jmp		.L_count_char__start
+.L_count_char__end:
+	ret
+
+
 .global array_argmax_u32
 array_argmax_u32:
 	# %rdi: array start
