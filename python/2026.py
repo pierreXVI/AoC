@@ -15,7 +15,24 @@ def day1():
     print("Part 2:", ids[0] * ids[1] * ids[2])
 
 
+def day2():
+    with open(utils.get_input(YEAR, 2)) as inp:
+        instructions = inp.readline().rstrip()
+
+    part1 = 0
+    mapping = {c: i for i, c in enumerate("roygbv")}
+    for c in instructions:
+        part1 += (mapping[c] - part1 % 6) % 6 or 6
+
+    part2 = 0
+    delta = 0
+    for c in "rvbgyo":
+        count = instructions.count(c)
+        part2, delta = (part2, delta + 1) if count == 0 else (part2 + 6 * count - delta, 1)
+
+    print("Part 1: ", part1)
+    print("Part 2: ", part2)
 
 
 if __name__ == '__main__':
-    utils.time_me(day1)()
+    utils.time_me(day2)()
