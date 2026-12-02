@@ -74,6 +74,22 @@ move:
 	add		$0x8, %rsp
 	ret
 
+add_all:
+	# %rax: current value, updated on output
+	# %rdi: current shift, updated on output
+	# %rsi: n chars
+	test	%rsi, %rsi
+	jz		.L_add_all__no_values
+	imul	$6, %rsi
+	add		%rsi, %rax			# %rax += 6 * v
+	sub		%rdi, %rax			# %rax -= shift
+	mov		$1, %rdi			# shift = 1
+	jmp		.L_add_all__done
+.L_add_all__no_values:
+	inc		%rdi
+.L_add_all__done:
+	ret
+
 
 _start:
 	mov		%rsp, %rbp			# Initialise stack base pointer
@@ -170,64 +186,19 @@ _start:
 	imul	$6, %rax			# %rax = 6 * r
 
 	mov		-0x58(%rbp), %rsi	# %rsi = b
-	test	%rsi, %rsi
-	jz		.L_no_b
-	imul	$6, %rsi
-	add		%rsi, %rax			# %rax += 6 * b
-	sub		%rdi, %rax			# %rax -= shift
-	mov		$1, %rdi			# shift = 1
-	jmp		.L_b_done
-.L_no_b:
-	inc		%rdi				# shift += 1
-.L_b_done:
+	call	add_all
 
 	mov		-0x50(%rbp), %rsi	# %rsi = v
-	test	%rsi, %rsi
-	jz		.L_no_v
-	imul	$6, %rsi
-	add		%rsi, %rax			# %rax += 6 * v
-	sub		%rdi, %rax			# %rax -= shift
-	mov		$1, %rdi			# shift = 1
-	jmp		.L_v_done
-.L_no_v:
-	inc		%rdi
-.L_v_done:
+	call	add_all
 
 	mov		-0x48(%rbp), %rsi	# %rsi = g
-	test	%rsi, %rsi
-	jz		.L_no_g
-	imul	$6, %rsi
-	add		%rsi, %rax			# %rax += 6 * g
-	sub		%rdi, %rax			# %rax -= shift
-	mov		$1, %rdi			# shift = 1
-	jmp		.L_g_done
-.L_no_g:
-	inc		%rdi
-.L_g_done:
+	call	add_all
 
 	mov		-0x40(%rbp), %rsi	# %rsi = y
-	test	%rsi, %rsi
-	jz		.L_no_y
-	imul	$6, %rsi
-	add		%rsi, %rax			# %rax += 6 * y
-	sub		%rdi, %rax			# %rax -= shift
-	mov		$1, %rdi			# shift = 1
-	jmp		.L_y_done
-.L_no_y:
-	inc		%rdi
-.L_y_done:
+	call	add_all
 
 	mov		-0x38(%rbp), %rsi	# %rsi = o
-	test	%rsi, %rsi
-	jz		.L_no_o
-	imul	$6, %rsi
-	add		%rsi, %rax			# %rax += 6 * o
-	sub		%rdi, %rax			# %rax -= shift
-	mov		$1, %rdi			# shift = 1
-	jmp		.L_o_done
-.L_no_o:
-	inc		%rdi
-.L_o_done:
+	call	add_all
 
 	mov		%rax, -0x20(%rbp)
 
