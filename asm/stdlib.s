@@ -186,15 +186,20 @@ max_i64:
 
 .global line_length
 line_length:
+	# Returns the line length without the trailing newline,
+	# or the buffer size if it does not contain any newline.
 	# Buffer start in %rdi, buffer length in %rsi
-	# Stop parsing upon reading a newline '\n' = 0xa = 10 or reaching buffer end
+	# Stop parsing upon reading a newline '\n' = 0xa = 10 or reaching buffer end.
 	# %rdi point to after the line end on output which may be after the buffer
-	# if it does not have a trailing newline.
-	# Uses %rax, %rdi, %rsi
+	# if it does not contain any newline.
+	# Uses %rax, %rdi, %rsi, %rdi, %rdx
 	mov		%rdi, %rax
+	add		%rdi, %rsi
 .L_line_length__start:
-	movb	(%rdi), %sil
-	cmpb	$'\n', %sil
+	cmp		%rsi, %rdi
+	jge		.L_line_length__end
+	movb	(%rdi), %dl
+	cmpb	$'\n', %dl
 	je		.L_line_length__end
 	inc		%rdi
 	jmp		.L_line_length__start
