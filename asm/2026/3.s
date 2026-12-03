@@ -81,75 +81,8 @@ _start:
 	mov		-0x30(%rbp), %rdx
 	decq	-0x30(%rbp)
 
-	# size_t part1 = 0
-	# for (size_t i = 0; i < width - 1; ++i) {						%r9
-	#     for (size_t j = 0; j < height - 1; ++j) {					%r10
-	#         if (!is_tree(i, j)) continue;
-	#         for (size_t k = i + 1; k < width; ++k) {				%r11
-	#             if (j + k - i >= height) break;					%r12
-	#             if (!is_tree(k, j)) continue;
-	#             if (!is_tree(i, j + k - i)) continue;
-	#             if (!is_tree(k, j + k - 1)) continue;
-	#             ++part1;
-	# }}}
-	movq	$0, -0x18(%rbp)
-	xor		%r9, %r9
-.L_i1_start:
-	cmp		-0x28(%rbp), %r9
-	jge		.L_i1_end
-
-	xor		%r10, %r10
-.L_j1_start:
-	cmp		-0x30(%rbp), %r10
-	jge		.L_j1_end
-
-	mov		%r9, %rcx
-	mov		%r10, %r8
-	call	is_tree					# is_tree(i, j)
-	jne		.L_j1_continue
-
-	lea		1(%r9), %r11
-.L_k1_start:
-	cmp		-0x28(%rbp), %r11
-	jg		.L_k1_end
-	lea		(%r10, %r11), %r12
-	sub		%r9, %r12
-	cmp		-0x30(%rbp), %r12
-	jg		.L_k1_end
-
-	mov		%r11, %rcx
-	mov		%r10, %r8
-	call	is_tree					# is_tree(k, j)
-	jne		.L_k1_continue
-
-	mov		%r9, %rcx
-	mov		%r12, %r8
-	call	is_tree					# is_tree(i, j + k - i)
-	jne		.L_k1_continue
-
-	mov		%r11, %rcx
-	mov		%r12, %r8
-	call	is_tree					# is_tree(k, j + k - i)
-	jne		.L_k1_continue
-
-	incq	-0x18(%rbp)
-
-.L_k1_continue:
-	inc		%r11
-	jmp		.L_k1_start
-.L_k1_end:
-
-.L_j1_continue:
-	inc		%r10
-	jmp		.L_j1_start
-.L_j1_end:
-
-	inc		%r9
-	jmp		.L_i1_start
-.L_i1_end:
-
-
-	# size_t part2 = 0
+	# size_t part0 = 0;
+	# size_t part2 = 0;
 	# for (size_t i = 0; i < width - 1; ++i) {						%r9
 	#     for (size_t j = 0; j < height - 1; ++j) {					%r10
 	#         if (!is_tree(i, j)) continue;
@@ -158,23 +91,26 @@ _start:
 	#                 if (!is_tree(i + di     , j      + dj)) continue;
 	#                 if (!is_tree(i      - dj, j + di     )) continue;
 	#                 if (!is_tree(i + di - dj, j + di + dj)) continue;
+	#                 if (dj == 0) ++part1;
 	#                 ++part2;
 	# }}}}
+
+	movq	$0, -0x18(%rbp)
 	movq	$0, -0x20(%rbp)
 	xor		%r9, %r9
-.L_i2_start:
+.L_i_start:
 	cmp		-0x28(%rbp), %r9
-	jge		.L_i2_end
+	jge		.L_i_end
 
 	xor		%r10, %r10
-.L_j2_start:
+.L_j_start:
 	cmp		-0x30(%rbp), %r10
-	jge		.L_j2_end
+	jge		.L_j_end
 
 	mov		%r9, %rcx
 	mov		%r10, %r8
 	call	is_tree					# is_tree(i, j)
-	jne		.L_j2_continue
+	jne		.L_j_continue
 
 	mov		$1, %r11
 .L_di_start:
@@ -205,6 +141,10 @@ _start:
 
 	incq	-0x20(%rbp)
 
+	test	%r12, %r12
+	jnz		.L_dj_continue
+	incq	-0x18(%rbp)
+
 .L_dj_continue:
 	inc		%r12
 	jmp		.L_dj_start
@@ -214,14 +154,14 @@ _start:
 	jmp		.L_di_start
 .L_di_end:
 
-.L_j2_continue:
+.L_j_continue:
 	inc		%r10
-	jmp		.L_j2_start
-.L_j2_end:
+	jmp		.L_j_start
+.L_j_end:
 
 	inc		%r9
-	jmp		.L_i2_start
-.L_i2_end:
+	jmp		.L_i_start
+.L_i_end:
 
 
 
