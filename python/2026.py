@@ -34,5 +34,28 @@ def day2():
     print("Part 2: ", part2)
 
 
+def day3():
+    with open(utils.get_input(YEAR, 3)) as inp:
+        grid = list(map(str.rstrip, inp.readlines()))
+
+    def is_tree(x, y):
+        return 0 <= x < len(grid) and 0 <= y < len(grid[0]) and grid[x][y] == '#'
+
+    part1 = part2 = 0
+    for i in range(len(grid) - 1):
+        for j in range(len(grid[0]) - 1):
+            if not is_tree(i, j):
+                continue
+            for di in range(1, len(grid) - i):
+                for dj in range(len(grid[0]) - j):
+                    if is_tree(i + di, j + dj) and is_tree(i - dj, j + di) and is_tree(i + di - dj, j + di + dj):
+                        if dj == 0:
+                            part1 += 1
+                        part2 += 1
+    print("Part 1: ", part1)
+    print("Part 2: ", part2)
+
+
+
 if __name__ == '__main__':
-    utils.time_me(day2)()
+    utils.time_me(day3)()
