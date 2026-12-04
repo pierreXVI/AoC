@@ -7,6 +7,7 @@ SYS_CLOSE	= 3
 SYS_FSTAT	= 5
 SYS_MMAP	= 9
 SYS_MUNMAP	= 11
+SYS_BRK		= 12
 SYS_EXIT	= 60
 
 STDOUT		= 1
@@ -204,8 +205,9 @@ line_length:
 	inc		%rdi
 	jmp		.L_line_length__start
 .L_line_length__end:
-	sub		%rax, %rdi
-	mov		%rdi, %rax
+	mov		%rdi, %rsi
+	sub		%rax, %rsi
+	mov		%rsi, %rax
 	inc		%rdi
 	ret
 
@@ -237,7 +239,7 @@ count_char:
 	# %rsi: buffer start
 	# %rsi: buffer length
 	# %dl: char
-	# Uses %rax, %rdi, %rsi, preserves other registers
+	# uses %rax, %rdi, %rsi, preserves other registers
 	xor		%rax, %rax
 	add		%rdi, %rsi
 .L_count_char__start:
@@ -249,6 +251,23 @@ count_char:
 	inc		%rax
 	jmp		.L_count_char__start
 .L_count_char__end:
+	ret
+
+
+.global fill_buffer_char
+fill_buffer_char:
+	# %rdi: buffer start
+	# %rsi: buffer length
+	# %dl: char
+	# uses %rax, %rdi, %rsi, preserves other registers
+	add		%rdi, %rsi
+.L_fill_buffer__start:
+	cmp		%rsi, %rdi
+	jge		.L_fill_buffer_char__end
+	movb	%dl, (%rdi)
+	inc		%rdi
+	jmp		.L_fill_buffer__start
+.L_fill_buffer_char__end:
 	ret
 
 
@@ -322,8 +341,8 @@ open_file:
 	movl	-0xa4(%rbp), %r8d		# int fd
 	xor		%r9, %r9				# off_t offset
 	syscall
-	test	%rax, %rax
-	js		__syscall_error
+	cmp		$-1, %rax
+	je		__syscall_error
 	mov		-0x08(%rbp), %rdi		# Save mapped memory address
 	movq	%rax, (%rdi)
 
@@ -347,6 +366,41 @@ close_file:
 	test	%rax, %rax
 	js		__syscall_error
 	ret
+
+
+.global allocate_memory
+allocate_memory:
+	# %rdi = size in bytes
+	# Returns the allocated memory in %rax
+	# Uses %rax, %rdi, %rsi
+	mov		%rdi, %rsi
+
+	mov		$SYS_BRK, %rax
+	xor		%rdi, %rdi
+	syscall
+	cmp		$-1, %rax
+	je		__syscall_error
+	mov		%rax, %rdx			# %rdx = current program break
+
+	mov		$SYS_BRK, %rax
+	lea		(%rdx, %rsi), %rdi
+	syscall
+	cmp		$-1, %rax
+	je		__syscall_error
+	cmp		%rdi, %rax
+	jne		.L_allocate_memory__failure
+
+	mov		%rdx, %rax
+	ret
+.L_allocate_memory__failure:
+	sub		$0x8, %rsp
+	lea		memory_allocation_failure_msg(%rip), %rdi
+	mov		$memory_allocation_failure_msg_len, %rsi
+	call	print_string
+
+	mov		$SYS_EXIT, %rax
+	mov		$1, %rdi
+	syscall
 
 
 __file_does_not_exists:
@@ -382,3 +436,6 @@ syscall_error_msg_len = . - syscall_error_msg
 file_does_not_exists_msg:
 	.ascii "ERROR: file does not exist.\n"
 file_does_not_exists_msg_len = . - file_does_not_exists_msg
+memory_allocation_failure_msg:
+	.ascii "ERROR: memory allocation failure.\n"
+memory_allocation_failure_msg_len = . - memory_allocation_failure_msg
