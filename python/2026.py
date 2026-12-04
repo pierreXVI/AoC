@@ -56,6 +56,35 @@ def day3():
     print("Part 2: ", part2)
 
 
+def day4():
+    with open(utils.get_input(YEAR, 4)) as inp:
+        barcodes = list(map(str.rstrip, inp.readlines()))
+
+    def is_valid(barcode, n):
+        buffer = ['?'] * n
+        for i, c in enumerate(barcode):
+            if c == '?':
+                continue
+            j = i % n
+            if buffer[j] == '?':
+                buffer[j] = c
+            if buffer[j] != c:
+                return False
+        return True
+
+    def factor_barcode(barcode):
+        for n in range(1, len(barcode)):
+            if is_valid(barcode, n):
+                return n
+        return len(barcode)
+
+
+    part1 = sum(map(factor_barcode, barcodes))
+    part2 = factor_barcode(''.join(barcodes))
+
+    print("Part 1: ", part1)
+    print("Part 2: ", part2)
+
 
 if __name__ == '__main__':
-    utils.time_me(day3)()
+    utils.time_me(day4)()
