@@ -123,6 +123,36 @@ _start:
 .L_parse_line_end:
 
 
+	mov		-0x10(%rbp), %rdi
+	call	allocate_memory
+	mov		%rax, %rbx					# %rbx = allocated char buffer
+
+	mov		%rbx, %rdi					# %rdi = current buffer char address
+	mov		-0x08(%rbp), %rsi			# %rsi = current input char address
+	mov		-0x08(%rbp), %rdx
+	add		-0x10(%rbp), %rdx			# %rdx = input end
+.L_join_start:
+	cmp		%rdx, %rsi
+	jge		.L_join_end
+
+	movb	(%rsi), %cl
+	cmpb	$'\n', %cl
+	je		.L_join_continue
+
+	movb	%cl, (%rdi)
+	inc		%rdi
+.L_join_continue:
+	inc		%rsi
+	jmp		.L_join_start
+.L_join_end:
+
+	mov		%rdi, %rsi
+	sub		%rbx, %rsi
+	mov		%rbx, %rdi
+	call	parse_barcode
+	mov		%rax, -0x20(%rbp)
+
+
 	# =================
 	lea		part_1_msg(%rip), %rdi
 	mov		$part_1_msg_len, %rsi
