@@ -86,5 +86,34 @@ def day4():
     print("Part 2: ", part2)
 
 
+def day6():
+    graph = collections.defaultdict(set)
+    with open(utils.get_input(YEAR, 6)) as inp:
+        for source, destinations in map(lambda s: s.rstrip().split("-"), inp):
+            source = int(source)
+            destinations = set(map(int, destinations.split(",")))
+            for d in destinations:
+                graph[d].add(source)
+            graph[source].update(destinations)
+
+    rings = []
+    while graph:
+        rings.append({k for k in graph if len(graph[k]) != 4})
+        for s in rings[-1]:
+            for d in graph:
+                if s in graph[d]:
+                    graph[d].remove(s)
+            del graph[s]
+
+    coords = {1: (47, 30), 2: (29, 59), 3: (56, 35)}
+
+
+    part1 = next(iter(rings[-1]))
+    part2 = 0
+
+    print("Part 1: ", part1)
+    print("Part 2: ", part2)
+
+
 if __name__ == '__main__':
-    utils.time_me(day4)()
+    utils.time_me(day6)()
