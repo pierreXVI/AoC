@@ -96,14 +96,14 @@ def day6():
                 graph[d].add(source)
             graph[source].update(destinations)
 
-    rings = []
-    while graph:
-        rings.append({k for k in graph if len(graph[k]) != 4})
-        for s in rings[-1]:
-            for d in graph:
-                if s in graph[d]:
-                    graph[d].remove(s)
-            del graph[s]
+    rings = [{k for k in graph if len(graph[k]) == 2}]
+    visited = set()
+    while True:
+        visited |= rings[-1]
+        ring = set(d for s in rings[-1] for d in graph[s] if not d in visited)
+        if not ring:
+            break
+        rings.append(ring)
 
     coords = {1: (47, 30), 2: (29, 59), 3: (56, 35)}
 
