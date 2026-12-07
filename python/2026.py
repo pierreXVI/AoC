@@ -86,5 +86,56 @@ def day4():
     print("Part 2: ", part2)
 
 
+def day5():
+    def parse_button(s):
+        s = s.strip()[1:-1]
+        if s == "oct":
+            return (4, None, None)
+        elif s == "bksp":
+            return (5, None, None)
+        elif s[0] == "*":
+            return (1, int(s[1:]), None)
+        elif s[0] == "/":
+            return (2, int(s[1:]), None)
+        elif "->" in s:
+            s = s.split("->")
+            return (3, s[0], s[1])
+        return (0, int(s), None)
+
+    with open(utils.get_input(YEAR, 5)) as inp:
+        ops = list(map(parse_button, inp.readline().split(" ")))
+
+    def apply_op(n, op):
+        if op[0] == 0:
+            return 10 * n + op[1]
+        elif op[0] == 1:
+            return op[1] * n
+        elif op[0] == 2:
+            return n // op[1]
+        elif op[0] == 3:
+            return int(str(n).replace(op[1], op[2]))
+        elif op[0] == 4:
+            return int(oct(n)[2:])
+        else:
+            return n // 10
+
+    numbers = {0}
+    for _ in range(3):
+        new_numbers = {nn := apply_op(n, o) for n in numbers for o in ops}
+        new_numbers = {n for n in new_numbers if n < 10000 and n not in numbers}
+        numbers |= new_numbers
+    part1 = sum(numbers)
+
+    while new_numbers:
+        new_numbers = {nn := apply_op(n, o) for n in numbers for o in ops}
+        new_numbers = {n for n in new_numbers if n < 10000 and n not in numbers}
+        numbers |= new_numbers
+    part2 = sum(numbers)
+
+    print("Part 1: ", part1)
+    print("Part 2: ", part2)
+
+
+
 if __name__ == '__main__':
-    utils.time_me(day4)()
+    utils.time_me(day5)()
