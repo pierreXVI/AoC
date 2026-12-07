@@ -1,5 +1,7 @@
 import collections
 
+import numpy as np
+
 import utils
 
 YEAR = 2026
@@ -78,7 +80,6 @@ def day4():
                 return n
         return len(barcode)
 
-
     part1 = sum(map(factor_barcode, barcodes))
     part2 = factor_barcode(''.join(barcodes))
 
@@ -136,6 +137,78 @@ def day5():
     print("Part 2: ", part2)
 
 
+def day6():
+    graph = collections.defaultdict(set)
+    with open(utils.get_input(YEAR, 6)) as inp:
+        for source, destinations in map(lambda s: s.rstrip().split("-"), inp):
+            source = int(source)
+            destinations = set(map(int, destinations.split(",")))
+            for d in destinations:
+                graph[d].add(source)
+            graph[source].update(destinations)
+
+    rings = [{k for k in graph if len(graph[k]) == 2}]
+    visited = set()
+    while True:
+        visited |= rings[-1]
+        ring = set(d for s in rings[-1] for d in graph[s] if d not in visited)
+        if not ring:
+            break
+        rings.append(ring)
+    part1 = next(iter(rings[-1]))
+
+    top_left = next(iter(rings[0]))
+    coords = {top_left: np.array([0, 0])}
+    visited = {top_left}
+    dx = 1
+
+    n = next(iter(graph[top_left]))
+    coords[n] = np.array([1, 0])
+    visited.add(n)
+
+    def neighbors_on_border(x):
+        return {v for v in graph[x] if v not in visited and len(graph[v] - visited) < 3}
+
+    while True:
+        neighbors = neighbors_on_border(n)
+        if len(neighbors) == 2:
+            # It seems the line before us is the last line.
+            # We should probably handle this but I don't want to.
+            break
+        neighbor = next(iter(neighbors))
+        coords[neighbor] = np.array([coords[n][0] + dx, coords[n][1]])
+        visited.add(neighbor)
+        if len(graph[neighbor] - visited) == 0:
+            break
+        elif len(graph[neighbor] - visited) == 1:
+            neighbor_below = next(iter(graph[neighbor] - visited))
+            coords[neighbor_below] = coords[neighbor][0], coords[neighbor][1] + 1
+            visited.add(neighbor_below)
+            dx = -dx
+            neighbors = neighbors_on_border(neighbor_below)
+            assert len(neighbors) == 2
+            assert len(neighbors & graph[n]) == 1
+            n = next(iter(neighbors & graph[n]))
+            coords[n] = coords[neighbor_below][0] + dx, coords[neighbor_below][1]
+            visited.add(n)
+        else:
+            n = neighbor
+
+    actual_coords = {1: np.array([47, 30]), 2: np.array([29, 59]), 3: np.array([56, 35])}
+    if abs(coords[2][0] - coords[1][0]) != abs(actual_coords[2][0] - actual_coords[1][0]):
+        transform = np.matrix([[0, 1], [1, 0]])
+    else:
+        transform = np.eye(2)
+    if ((transform @ (coords[2] - coords[1]))[0, 1] != (actual_coords[2] - actual_coords[1])[1]):
+        transform[1, 0] *= -1
+
+    b = actual_coords[1] - transform.dot(coords[1])[0]
+    coord = transform.dot(coords[2026]) + b
+    part2 = f"{coord[0, 0]},{coord[0, 1]}"
+
+    print("Part 1: ", part1)
+    print("Part 2: ", part2)
+
 
 if __name__ == '__main__':
-    utils.time_me(day5)()
+    utils.time_me(day6)()
