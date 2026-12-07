@@ -80,11 +80,8 @@ def day4():
                 return n
         return len(barcode)
 
-    part1 = sum(map(factor_barcode, barcodes))
-    part2 = factor_barcode(''.join(barcodes))
-
-    print("Part 1: ", part1)
-    print("Part 2: ", part2)
+    print("Part 1: ", sum(map(factor_barcode, barcodes)))
+    print("Part 2: ", factor_barcode(''.join(barcodes)))
 
 
 def day5():
@@ -122,13 +119,13 @@ def day5():
 
     numbers = {0}
     for _ in range(3):
-        new_numbers = {nn := apply_op(n, o) for n in numbers for o in ops}
+        new_numbers = {apply_op(n, o) for n in numbers for o in ops}
         new_numbers = {n for n in new_numbers if n < 10000 and n not in numbers}
         numbers |= new_numbers
     part1 = sum(numbers)
 
     while new_numbers:
-        new_numbers = {nn := apply_op(n, o) for n in numbers for o in ops}
+        new_numbers = {apply_op(n, o) for n in numbers for o in ops}
         new_numbers = {n for n in new_numbers if n < 10000 and n not in numbers}
         numbers |= new_numbers
     part2 = sum(numbers)
@@ -210,5 +207,45 @@ def day6():
     print("Part 2: ", part2)
 
 
+def day7():
+    instructions = []
+    coords = {}
+    with open(utils.get_input(YEAR, 7)) as inp:
+        for line in inp.readlines():
+            k, ins = line.rstrip().split(" ", maxsplit=1)
+            if ins.startswith("is at"):
+                coords[k] = np.fromiter(map(int, ins[6:].split(",")), dtype=int)
+            elif ins.startswith("is between"):
+                preqs = ins[11:].split(" and ")
+                instructions.append([k, sorted(preqs), "b", None])
+            else:
+                ins = ins[3:].split(" from ")
+                delta = np.fromiter(map(int, ins[0].split(",")), dtype=int)
+                instructions.append([k, [ins[1]], "d", delta])
+
+    while True:
+        removed = False
+
+        for k, preqs, kind, delta in instructions:
+            if all(p in coords for p in preqs):
+                if kind == "a":
+                    coords[k] = 2 * coords[preqs[0]] - coords[preqs[1]]
+                elif kind == "b":
+                    coords[k] = (coords[preqs[0]] + coords[preqs[1]]) // 2
+                else:
+                    coords[k] = coords[preqs[0]] + delta
+                removed = True
+
+        if not removed:
+            break
+        instructions = [ins for ins in instructions if ins[0] not in coords]
+
+    part1 = coords["SHOVEL"]
+    # part2 = coords["X"]
+
+    print("Part 1: ", f'{part1[0]},{part1[1]}')
+    # print("Part 2: ", f'{part2[0]},{part2[1]}')
+
+
 if __name__ == '__main__':
-    utils.time_me(day6)()
+    utils.time_me(day7)()
