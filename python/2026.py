@@ -208,43 +208,62 @@ def day6():
 
 
 def day7():
-    instructions = []
-    coords = {}
+    equations = []
+    symbols = set()
     with open(utils.get_input(YEAR, 7)) as inp:
         for line in inp.readlines():
             k, ins = line.rstrip().split(" ", maxsplit=1)
             if ins.startswith("is at"):
-                coords[k] = np.fromiter(map(int, ins[6:].split(",")), dtype=int)
+                equations.append([k, [], "c", np.fromiter(map(int, ins[6:].split(",")), dtype=int)])
             elif ins.startswith("is between"):
                 preqs = ins[11:].split(" and ")
-                instructions.append([k, sorted(preqs), "b", None])
+                equations.append([k, preqs, "b", None])
             else:
                 ins = ins[3:].split(" from ")
                 delta = np.fromiter(map(int, ins[0].split(",")), dtype=int)
-                instructions.append([k, [ins[1]], "d", delta])
+                equations.append([k, [ins[1]], "d", delta])
+            symbols |= {equations[-1][0], *equations[-1][1]}
+    mapping = {s: i for i, s in enumerate(symbols)}
 
-    while True:
-        removed = False
+    # What is rounding error anyway?
+    m = np.zeros((len(equations), len(mapping) + 2))
+    for i_equation, (k, preqs, kind, delta) in enumerate(equations):
+        if kind == "b":
+            m[i_equation, mapping[k]] = 2
+            m[i_equation, mapping[preqs[0]]] = -1
+            m[i_equation, mapping[preqs[1]]] = -1
+            m[i_equation, -2:] = 0
+        elif kind == "c":
+            m[i_equation, mapping[k]] = 1
+            m[i_equation, -2:] = delta
+        else:
+            m[i_equation, mapping[k]] = 1
+            m[i_equation, mapping[preqs[0]]] = -1
+            m[i_equation, -2:] = delta
 
-        for k, preqs, kind, delta in instructions:
-            if all(p in coords for p in preqs):
-                if kind == "a":
-                    coords[k] = 2 * coords[preqs[0]] - coords[preqs[1]]
-                elif kind == "b":
-                    coords[k] = (coords[preqs[0]] + coords[preqs[1]]) // 2
-                else:
-                    coords[k] = coords[preqs[0]] + delta
-                removed = True
-
-        if not removed:
+    p = np.arange(m.shape[0])
+    pivots = {}
+    r = 0
+    for j in range(m.shape[1]):
+        if r >= m.shape[0]:
             break
-        instructions = [ins for ins in instructions if ins[0] not in coords]
+        k = np.argmax(np.abs(m[r:, j])) + r
+        if m[k, j] != 0:
+            m[k] /= m[k, j]
+            if k != r:
+                m[[k, r]] = m[[r, k]]
+                p[[k, r]] = p[[r, k]]
+            for i in range(m.shape[0]):
+                if i != r:
+                    m[i] -= m[i, j] * m[r]
+            r += 1
+            pivots[j] = len(pivots)
 
-    part1 = coords["SHOVEL"]
-    # part2 = coords["X"]
+    part1 = m[pivots[mapping["SHOVEL"]], -2:].astype(int)
+    part2 = m[pivots[mapping["X"]], -2:].astype(int)
 
     print("Part 1: ", f'{part1[0]},{part1[1]}')
-    # print("Part 2: ", f'{part2[0]},{part2[1]}')
+    print("Part 2: ", f'{part2[0]},{part2[1]}')
 
 
 if __name__ == '__main__':
