@@ -294,6 +294,26 @@ array_argmax_u32:
 	ret
 
 
+.global reverse_64b_array
+reverse_64b_array:
+	# %rdi: array start
+	# %rsi: array length
+	# Uses %rax, %rdi, %rsi, %rdx
+	lea		-8(%rdi, %rsi, 8), %rsi 	# %rsi points at last element
+.L_reverse_64b_array__start:
+	cmp		%rsi, %rdi
+	jge		.L_reverse_64b_array__end
+	mov		(%rsi), %rax
+	mov		(%rdi), %rdx
+	mov		%rdx, (%rsi)
+	mov		%rax, (%rdi)
+	add		$8, %rdi
+	sub		$8, %rsi
+	jmp		.L_reverse_64b_array__start
+.L_reverse_64b_array__end:
+	ret
+
+
 .global open_file
 open_file:
 	# %rdi = const char *file_path
