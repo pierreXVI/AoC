@@ -1,4 +1,5 @@
 import collections
+import bisect
 
 import numpy as np
 
@@ -266,5 +267,29 @@ def day7():
     print("Part 2: ", f'{part2[0]},{part2[1]}')
 
 
+def day8():
+    with open(utils.get_input(YEAR, 8)) as inp:
+        seed = inp.readline().rstrip().split()[1]
+        pw_start = int(inp.readline().rstrip().split()[2])
+        pw_length = int(inp.readline().rstrip().split()[2])
+
+    ends = [len(seed)]
+
+    def password(start):
+        while ends[-1] < start + pw_length:
+            ends.append(ends[-1] + len(ends))
+
+        pw = []
+        for i in range(start, start + pw_length):
+            while not i <= len(seed):
+                j = bisect.bisect_left(ends, i)
+                i = j + ends[j] - i
+            pw.append(seed[i - 1])
+        return "".join(pw)
+
+    print("Part 1: ", password(pw_start))
+    print("Part 2: ", password(pw_start + 100000000000000))
+
+
 if __name__ == '__main__':
-    utils.time_me(day7)()
+    utils.time_me(day8)()
