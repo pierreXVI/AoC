@@ -291,5 +291,67 @@ def day8():
     print("Part 2: ", password(pw_start + 100000000000000))
 
 
+def day9():
+    with open(utils.get_input(YEAR, 9)) as inp:
+        grid = np.array([list(line[:-1]) for line in inp])
+
+    possible_map = {
+        "|": {"u": {"|", "F", "7"}, "d": {"|", "L", "J"}, "l": {"|", "7", "J"}, "r": {"|", "F", "L"}},
+        "-": {"u": {"-", "L", "J"}, "d": {"-", "F", "7"}, "l": {"-", "F", "L"}, "r": {"-", "7", "J"}},
+        "F": {"u": {"-", "L", "J"}, "d": {"|", "L", "J"}, "l": {"|", "7", "J"}, "r": {"-", "7", "J"}},
+        "7": {"u": {"-", "L", "J"}, "d": {"|", "L", "J"}, "l": {"-", "F", "L"}, "r": {"|", "F", "L"}},
+        "L": {"u": {"|", "F", "7"}, "d": {"-", "F", "7"}, "l": {"|", "7", "J"}, "r": {"-", "7", "J"}},
+        "J": {"u": {"|", "F", "7"}, "d": {"-", "F", "7"}, "l": {"-", "F", "L"}, "r": {"|", "F", "L"}},
+        "#": {"u": {"-", "L", "J"}, "d": {"-", "F", "7"}, "l": {"|", "7", "J"}, "r": {"|", "F", "L"}}
+    }
+    shift_map = {"u": (-1, 0), "d": (1, 0), "l": (0, -1), "r": (0, 1)}
+    score_map = {"|": 2, "-": 3, "F": 5, "7": 7, "L": 11, "J": 13}
+
+    updated = [(0, 0), (grid.shape[0] - 1, 0), (0, grid.shape[1] - 1), (grid.shape[0] - 1, grid.shape[1] - 1)]
+    possibilities = [[{"|", "-", "F", "7", "L", "J"} for j in range(grid.shape[1])] for i in range(grid.shape[0])]
+
+    def update_tile(i, j):
+        updated_local = []
+        possibilities[i][j] = grid[i, j]
+        for direction, shift in shift_map.items():
+            ii = i + shift[0]
+            jj = j + shift[1]
+            if not 0 <= ii < grid.shape[0] or not 0 <= jj < grid.shape[1] or not grid[ii, jj] == ".":
+                continue
+            possibilities[ii][jj] &= possible_map[grid[i, j]][direction]
+            updated_local.append((ii, jj))
+        return updated_local
+
+    for i in range(grid.shape[0]):
+        for j in range(grid.shape[1]):
+            if i == 0:
+                possibilities[i][j] &= possible_map["-"]["d"]
+            if i == grid.shape[0] - 1:
+                possibilities[i][j] &= possible_map["-"]["u"]
+            if j == 0:
+                possibilities[i][j] &= possible_map["|"]["r"]
+            if j == grid.shape[1] - 1:
+                possibilities[i][j] &= possible_map["|"]["l"]
+            if grid[i, j] == ".":
+                continue
+            updated += update_tile(i, j)
+
+    while updated:
+        new_updated = []
+        for i, j in updated:
+            if len(possibilities[i][j]) == 1:
+                grid[i, j] = next(iter(possibilities[i][j]))
+                new_updated += update_tile(i, j)
+        updated = new_updated
+    # print(*[''.join(g) for g in grid], '', sep="\n")
+
+    part1 = sum((1 + i + 1000 * j) * score_map[grid[i, j]] for i in range(grid.shape[0]) for j in range(grid.shape[1]) if grid[i, j] in score_map)
+    part2 = 0
+
+    print("Part 1: ", part1)
+    print("Part 2: ", part2)
+
+
+
 if __name__ == '__main__':
-    utils.time_me(day8)()
+    utils.time_me(day9)()
