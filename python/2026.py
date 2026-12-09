@@ -293,7 +293,7 @@ def day8():
 
 def day9():
     with open(utils.get_input(YEAR, 9)) as inp:
-        grid = np.array([list(line[:-1]) for line in inp])
+        input_grid = np.array([list(line[:-1]) for line in inp])
 
     possible_map = {
         "|": {"u": {"|", "F", "7"}, "d": {"|", "L", "J"}, "l": {"|", "7", "J"}, "r": {"|", "F", "L"}},
@@ -306,51 +306,128 @@ def day9():
     }
     shift_map = {"u": (-1, 0), "d": (1, 0), "l": (0, -1), "r": (0, 1)}
     score_map = {"|": 2, "-": 3, "F": 5, "7": 7, "L": 11, "J": 13}
+    direction_map = {
+        "|": {"u": "u", "d": "d"},
+        "-": {"l": "l", "r": "r"},
+        "F": {"u": "r", "l": "d"},
+        "7": {"r": "d", "u": "l"},
+        "L": {"d": "r", "l": "u"},
+        "J": {"d": "l", "r": "u"}
+    }
 
-    updated = [(0, 0), (grid.shape[0] - 1, 0), (0, grid.shape[1] - 1), (grid.shape[0] - 1, grid.shape[1] - 1)]
-    possibilities = [[{"|", "-", "F", "7", "L", "J"} for j in range(grid.shape[1])] for i in range(grid.shape[0])]
 
-    def update_tile(i, j):
-        updated_local = []
-        possibilities[i][j] = grid[i, j]
-        for direction, shift in shift_map.items():
-            ii = i + shift[0]
-            jj = j + shift[1]
-            if not 0 <= ii < grid.shape[0] or not 0 <= jj < grid.shape[1] or not grid[ii, jj] == ".":
-                continue
-            possibilities[ii][jj] &= possible_map[grid[i, j]][direction]
-            updated_local.append((ii, jj))
-        return updated_local
+    n_free = input_grid.size - np.sum(input_grid == "#")
 
-    for i in range(grid.shape[0]):
-        for j in range(grid.shape[1]):
-            if i == 0:
-                possibilities[i][j] &= possible_map["-"]["d"]
-            if i == grid.shape[0] - 1:
-                possibilities[i][j] &= possible_map["-"]["u"]
-            if j == 0:
-                possibilities[i][j] &= possible_map["|"]["r"]
-            if j == grid.shape[1] - 1:
-                possibilities[i][j] &= possible_map["|"]["l"]
-            if grid[i, j] == ".":
-                continue
-            updated += update_tile(i, j)
+    class GridSolver:
+        def __init__(self, grid, alts=None):
+            self.grid = grid.copy()
+            self.ni, self.nj = self.grid.shape
 
-    while updated:
-        new_updated = []
-        for i, j in updated:
-            if len(possibilities[i][j]) == 1:
-                grid[i, j] = next(iter(possibilities[i][j]))
-                new_updated += update_tile(i, j)
-        updated = new_updated
-    # print(*[''.join(g) for g in grid], '', sep="\n")
+            self.updated = []
 
-    part1 = sum((1 + i + 1000 * j) * score_map[grid[i, j]] for i in range(grid.shape[0]) for j in range(grid.shape[1]) if grid[i, j] in score_map)
-    part2 = 0
+            if alts is not None:
+                self.alts = {k: v.copy() for k, v in alts.items()}
+            else:
+                self.alts = {(i, j): {"|", "-", "F", "7", "L", "J"} for i in range(self.ni) for j in range(self.nj)}
 
-    print("Part 1: ", part1)
-    print("Part 2: ", part2)
+                for i in range(self.ni):
+                    self.alts[i,           0] &= possible_map["|"]["r"]
+                    self.alts[i, self.nj - 1] &= possible_map["|"]["l"]
+                    self.updated += [(i, 0), (i, self.nj - 1)]
+                for j in range(self.ni):
+                    self.alts[          0, j] &= possible_map["-"]["d"]
+                    self.alts[self.ni - 1, j] &= possible_map["-"]["u"]
+                    self.updated += [(0, j), (self.ni - 1, j)]
+                for i in range(self.ni):
+                    for j in range(self.nj):
+                        if self.grid[i, j] != ".":
+                            self.resolve_tile(i, j, self.grid[i, j])
 
+        def resolve_tile(self, i, j, c):
+            self.grid[i, j] = c
+            del self.alts[i, j]
+            for direction, shift in shift_map.items():
+                ii, jj = i + shift[0], j + shift[1]
+                if not 0 <= ii < self.ni or not 0 <= jj < self.nj or not self.grid[ii, jj] == ".":
+                    continue
+                self.alts[ii, jj] &= possible_map[self.grid[i, j]][direction]
+                self.updated.append((ii, jj))
+
+        def reduce(self):
+            while self.updated:
+                previously_updated, self.updated = self.updated, []
+                for i, j in previously_updated:
+                    if self.grid[i, j] == "." and len(self.alts[i, j]) == 1:
+                        self.resolve_tile(i, j, next(iter(self.alts[i, j])))
+
+        def score(self):
+            return sum((1 + i + 1000 * j) * score_map[self.grid[i, j]] for i in range(self.ni) for j in range(self.nj) if self.grid[i, j] in score_map)
+
+        def get_next_avail(self):
+            for i in range(self.ni):
+                for j in range(self.nj):
+                    if self.grid[i, j] == ".":
+                        return i, j
+
+        def advance(self, start, end, direction=None):
+            i, j = start
+            direction = direction if direction is not None else next(iter(direction_map[self.grid[i, j]].keys()))
+            visited = 1
+            while True:
+                direction = direction_map[self.grid[i, j]][direction]
+                shift = shift_map[direction]
+                i, j = i + shift[0], j + shift[1]
+                if (i, j) == end or self.grid[i, j] == ".":
+                    break
+                visited += 1
+            return (i, j), visited, direction
+
+        def has_loop(self, i0, j0):
+            (i, j), visited, _ = self.advance((i0, j0), (i0, j0))
+            return (i, j) == (i0, j0) and visited < n_free
+
+        def remove_loops(self):
+            for i in range(self.ni):
+                for j in range(self.nj):
+                    if self.grid[i, j] == ".":
+                        for c in self.alts[i, j].copy():
+                            new_g = GridSolver(self.grid, self.alts)
+                            new_g.resolve_tile(i, j, c)
+                            new_g.reduce()
+                            if new_g.has_loop(i, j):
+                                self.alts[i, j].remove(c)
+                                self.updated.append((i, j))
+
+        def __str__(self):
+            return "\n".join([''.join(g) for g in self.grid])
+
+    grid_solver = GridSolver(input_grid)
+    grid_solver.reduce()
+    print("Part 1: ", grid_solver.score())
+
+    while True:
+        grid_solver.remove_loops()
+        stop = len(grid_solver.updated) == 0
+        grid_solver.reduce()
+        if stop:
+            break
+
+    to_check = [grid_solver]
+    while to_check:
+        g = to_check.pop()
+        avail = g.get_next_avail()
+        if avail is None:
+            break
+        i0, j0 = avail
+        for c in g.alts[i0, j0]:
+            new_g = GridSolver(g.grid, g.alts)
+            new_g.resolve_tile(i0, j0, c)
+            new_g.reduce()
+            if not new_g.has_loop(i0, j0):
+                to_check.append(new_g)
+
+
+    print("Part 2: ", g.score())
 
 
 if __name__ == '__main__':
