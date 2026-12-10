@@ -444,24 +444,43 @@ def day10():
         if lines:
             grids.append(np.array([list(line) for line in lines]))
 
-    steps = ((1, 0), (-1, 0), (0, 1), (0, -1))
+    steps = np.array([[1, 0], [-1, 0], [0, 1], [0, -1]], dtype=int)
 
-    part1 = 1
+    part1 = part2 = 1
     for grid in grids:
+        starts = np.transpose(np.where(grid == "@"))
+        ends = np.transpose(np.where(grid == "S"))
+
         costs = np.full(grid.shape, -1, dtype=int)
-        queue = [(0, i, j) for i, j in np.transpose(np.where(grid == "@"))]
+        queue = [(0, i, j) for i, j in ends]
         while queue:
             c, i, j = heapq.heappop(queue)
             costs[i, j] = c
             for di, dj in steps:
                 ii, jj = i + di, j + dj
-                if 0 <= ii < costs.shape[0] and 0 <= jj < costs.shape[1] \
-                        and not grid[ii, jj] == "#" and not 0 <= costs[ii, jj] <= c + 1:
+                if not grid[ii, jj] == "#" and not 0 <= costs[ii, jj] <= c + 1:
                     heapq.heappush(queue, (c + 1, ii, jj))
-        part1 *= np.sum(costs[grid == "S"])
+        part1 *= np.sum(costs[*starts.T])
 
+        starts_tuple = tuple(starts.flat)
+        queue = [(np.max(costs[*starts.T]), 0, starts_tuple)]
+        visited = {starts_tuple : 0}
+        while queue:
+            estimated_cost, n_steps, r = heapq.heappop(queue)
+            if estimated_cost == n_steps:
+                part2 *= n_steps
+                break
+            r = np.array(r).reshape((-1, 2))
+            n_steps += 1
+            for step in steps:
+                rr = r + step
+                mask = grid[*rr.T] == "#"
+                rr[mask] = r[mask]
+                rr_tuple = tuple(rr.flat)
+                if rr_tuple not in visited or n_steps < visited[rr_tuple]:
+                    visited[rr_tuple] = n_steps
+                    heapq.heappush(queue, (np.max(costs[*rr.T]) + n_steps, n_steps, rr_tuple))
 
-    part2 = 0
     print("Part 1: ", part1)
     print("Part 2: ", part2)
 
