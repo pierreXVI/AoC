@@ -1,5 +1,6 @@
-import collections
 import bisect
+import collections
+import heapq
 
 import numpy as np
 
@@ -430,5 +431,40 @@ def day9():
     print("Part 2: ", g.score())
 
 
+def day10():
+    with open(utils.get_input(YEAR, 10)) as inp:
+        grids = []
+        lines = []
+        for line in map(str.rstrip, inp):
+            if not line:
+                grids.append(np.array([list(line) for line in lines]))
+                lines.clear()
+            else:
+                lines.append(line)
+        if lines:
+            grids.append(np.array([list(line) for line in lines]))
+
+    steps = ((1, 0), (-1, 0), (0, 1), (0, -1))
+
+    part1 = 1
+    for grid in grids:
+        costs = np.full(grid.shape, -1, dtype=int)
+        queue = [(0, i, j) for i, j in np.transpose(np.where(grid == "@"))]
+        while queue:
+            c, i, j = heapq.heappop(queue)
+            costs[i, j] = c
+            for di, dj in steps:
+                ii, jj = i + di, j + dj
+                if 0 <= ii < costs.shape[0] and 0 <= jj < costs.shape[1] \
+                        and not grid[ii, jj] == "#" and not 0 <= costs[ii, jj] <= c + 1:
+                    heapq.heappush(queue, (c + 1, ii, jj))
+        part1 *= np.sum(costs[grid == "S"])
+
+
+    part2 = 0
+    print("Part 1: ", part1)
+    print("Part 2: ", part2)
+
+
 if __name__ == '__main__':
-    utils.time_me(day9)()
+    utils.time_me(day10)()
