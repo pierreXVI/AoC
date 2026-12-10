@@ -37,25 +37,33 @@ def day2():
     print("Part 1: ", part1)
     print("Part 2: ", part2)
 
+def day2_sneaky():
+    mapping = {c: i for i, c in enumerate("roygbv")}
+    with open(utils.get_input(YEAR, 2)) as inp:
+        instructions = list(map(mapping.get, inp.readline().rstrip()))
+
+    print("Part 1: ", 6 * sum(instructions[i] <= instructions[i - 1] for i in range(1, len(instructions))) + instructions[-1])
+    print("Part 2: ", 6 * len(instructions) - next(i for i in range(6, 0, -1) if i in instructions))
+
 
 def day3():
     with open(utils.get_input(YEAR, 3)) as inp:
-        grid = list(map(str.rstrip, inp.readlines()))
+        grid = np.array([list(line[:-1]) for line in inp])
+
+    trees = np.transpose(np.where(grid == "#"))
 
     def is_tree(x, y):
         return 0 <= x < len(grid) and 0 <= y < len(grid[0]) and grid[x][y] == '#'
 
     part1 = part2 = 0
-    for i in range(len(grid) - 1):
-        for j in range(len(grid[0]) - 1):
-            if not is_tree(i, j):
-                continue
-            for di in range(1, len(grid) - i):
-                for dj in range(len(grid[0]) - j):
-                    if is_tree(i + di, j + dj) and is_tree(i - dj, j + di) and is_tree(i + di - dj, j + di + dj):
-                        if dj == 0:
-                            part1 += 1
-                        part2 += 1
+    for i_tree, (i, j) in enumerate(trees):
+        for ii, jj in trees[i_tree + 1:]:
+            di, dj = ii - i, jj - j
+            if ii > i and jj >= j and is_tree(i - dj, j + di) and is_tree(ii - dj, jj + di):
+                if dj == 0:
+                    part1 += 1
+                part2 += 1
+
     print("Part 1: ", part1)
     print("Part 2: ", part2)
 
@@ -90,17 +98,17 @@ def day5():
     def parse_button(s):
         s = s.strip()[1:-1]
         if s == "oct":
-            return (4, None, None)
+            return (4,)
         elif s == "bksp":
-            return (5, None, None)
+            return (5,)
         elif s[0] == "*":
-            return (1, int(s[1:]), None)
+            return (1, int(s[1:]),)
         elif s[0] == "/":
-            return (2, int(s[1:]), None)
+            return (2, int(s[1:]),)
         elif "->" in s:
             s = s.split("->")
             return (3, s[0], s[1])
-        return (0, int(s), None)
+        return (0, int(s),)
 
     with open(utils.get_input(YEAR, 5)) as inp:
         ops = list(map(parse_button, inp.readline().split(" ")))
@@ -120,17 +128,16 @@ def day5():
             return n // 10
 
     numbers = {0}
+    all_numbers = numbers
     for _ in range(3):
-        new_numbers = {apply_op(n, o) for n in numbers for o in ops}
-        new_numbers = {n for n in new_numbers if n < 10000 and n not in numbers}
-        numbers |= new_numbers
-    part1 = sum(numbers)
+        numbers = {nn for n in numbers for o in ops if (nn := apply_op(n, o)) < 10000 and not nn in all_numbers}
+        all_numbers |= numbers
+    part1 = sum(all_numbers)
 
-    while new_numbers:
-        new_numbers = {apply_op(n, o) for n in numbers for o in ops}
-        new_numbers = {n for n in new_numbers if n < 10000 and n not in numbers}
-        numbers |= new_numbers
-    part2 = sum(numbers)
+    while numbers:
+        numbers = {nn for n in numbers for o in ops if (nn := apply_op(n, o)) < 10000 and not nn in all_numbers}
+        all_numbers |= numbers
+    part2 = sum(all_numbers)
 
     print("Part 1: ", part1)
     print("Part 2: ", part2)
@@ -255,19 +262,14 @@ def day8():
         pw_start = int(inp.readline().rstrip().split()[2])
         pw_length = int(inp.readline().rstrip().split()[2])
 
-    ends = [len(seed)]
-
     def password(start):
-        while ends[-1] < start + pw_length:
-            ends.append(ends[-1] + len(ends))
-
-        pw = []
+        pw = ""
         for i in range(start, start + pw_length):
             while not i <= len(seed):
-                j = bisect.bisect_left(ends, i)
-                i = j + ends[j] - i
-            pw.append(seed[i - 1])
-        return "".join(pw)
+                j = int(np.ceil((np.sqrt(1 + 8 * (i - len(seed))) - 1) / 2))
+                i = j + len(seed) + j * (j + 1) // 2 - i
+            pw += seed[i - 1]
+        return pw
 
     print("Part 1: ", password(pw_start))
     print("Part 2: ", password(pw_start + 100000000000000))
@@ -467,4 +469,4 @@ def day10():
 
 
 if __name__ == '__main__':
-    utils.time_me(day10)()
+    utils.time_me(day8)()
