@@ -146,66 +146,47 @@ def day6():
                 graph[d].add(source)
             graph[source].update(destinations)
 
-    rings = [{k for k in graph if len(graph[k]) == 2}]
-    visited = set()
+    corners = {k for k in graph if len(graph[k]) == 2}
+
+    bottom_left = next(iter(corners))
+    coords = {bottom_left: np.array([0, 0])}
+    grid = [[bottom_left]]
+    n = bottom_left
     while True:
-        visited |= rings[-1]
-        ring = set(d for s in rings[-1] for d in graph[s] if d not in visited)
-        if not ring:
+        nn = next(iter(v for v in graph[n] if v not in coords and len(graph[v]) < 4))
+        coords[nn] = coords[n] + (1, 0)
+        n = nn
+        grid[-1].append(n)
+        if n in corners:
             break
-        rings.append(ring)
-    part1 = next(iter(rings[-1]))
-
-    top_left = next(iter(rings[0]))
-    coords = {top_left: np.array([0, 0])}
-    visited = {top_left}
-    dx = 1
-
-    n = next(iter(graph[top_left]))
-    coords[n] = np.array([1, 0])
-    visited.add(n)
-
-    def neighbors_on_border(x):
-        return {v for v in graph[x] if v not in visited and len(graph[v] - visited) < 3}
-
     while True:
-        neighbors = neighbors_on_border(n)
-        if len(neighbors) == 2:
-            # It seems the line before us is the last line.
-            # We should probably handle this but I don't want to.
+        grid.append([])
+        for n in grid[-2]:
+            nn = next(v for v in graph[n] if v not in coords)
+            coords[nn] = coords[n] + (0, 1)
+            n = nn
+            grid[-1].append(n)
+        if len(coords) == len(graph):
             break
-        neighbor = next(iter(neighbors))
-        coords[neighbor] = np.array([coords[n][0] + dx, coords[n][1]])
-        visited.add(neighbor)
-        if len(graph[neighbor] - visited) == 0:
-            break
-        elif len(graph[neighbor] - visited) == 1:
-            neighbor_below = next(iter(graph[neighbor] - visited))
-            coords[neighbor_below] = coords[neighbor][0], coords[neighbor][1] + 1
-            visited.add(neighbor_below)
-            dx = -dx
-            neighbors = neighbors_on_border(neighbor_below)
-            assert len(neighbors) == 2
-            assert len(neighbors & graph[n]) == 1
-            n = next(iter(neighbors & graph[n]))
-            coords[n] = coords[neighbor_below][0] + dx, coords[neighbor_below][1]
-            visited.add(n)
-        else:
-            n = neighbor
 
-    actual_coords = {1: np.array([47, 30]), 2: np.array([29, 59]), 3: np.array([56, 35])}
-    if abs(coords[2][0] - coords[1][0]) != abs(actual_coords[2][0] - actual_coords[1][0]):
-        transform = np.matrix([[0, 1], [1, 0]])
-    else:
-        transform = np.eye(2)
-    if ((transform @ (coords[2] - coords[1]))[0, 1] != (actual_coords[2] - actual_coords[1])[1]):
-        transform[1, 0] *= -1
+    coords_true = {1: np.array([47, 30]), 2: np.array([29, 59]), 3: np.array([56, 35])}
+    v12_true = coords_true[2] - coords_true[1]
+    v12 = coords[2] - coords[1]
 
-    b = actual_coords[1] - transform.dot(coords[1])[0]
-    coord = transform.dot(coords[2026]) + b
-    part2 = f"{coord[0, 0]},{coord[0, 1]}"
+    transform = np.eye(2, dtype=int)
+    if abs(v12[0]) != abs(v12_true[0]):
+        transform = np.array([[0, 1], [1, 0]], dtype=int)
+        v12 = transform.dot(coords[2] - coords[1])
+    if v12[0] != v12_true[0]:
+        transform = np.array([[-1, 0], [0, 1]], dtype=int) @ transform
+        v12 = transform @ (coords[2] - coords[1])
+    if v12[1] != v12_true[1]:
+        transform = np.array([[1, 0], [0, -1]], dtype=int) @ transform
+        v12 = transform @ (coords[2] - coords[1])
+    coord = transform @ (coords[2026] - coords[1]) + coords_true[1]
+    part2 = f"{coord[0]},{coord[1]}"
 
-    print("Part 1: ", part1)
+    print("Part 1: ", grid[len(grid) // 2][len(grid[0]) // 2])
     print("Part 2: ", part2)
 
 
