@@ -184,6 +184,24 @@ max_i64:
 	cmovg	%rdi, %rax
 	ret
 
+.global	min_u64
+min_u64:
+	# %rax = min(%rdi, %rsi)
+	# Uses %rax
+	mov		%rsi, %rax
+	cmp		%rsi, %rdi
+	cmovb	%rdi, %rax
+	ret
+
+.global	min_i64
+min_i64:
+	# %rax = min(%rdi, %rsi)
+	# Uses %rax
+	mov		%rsi, %rax
+	cmp		%rsi, %rdi
+	cmovl	%rdi, %rax
+	ret
+
 
 .global line_length
 line_length:
