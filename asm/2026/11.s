@@ -106,6 +106,87 @@ apply_instruction:
 	ret
 
 
+# struct {
+#     int64_t start;
+#     int64_t end;
+# } interval_t;
+
+sort_interval_array:									# Gnome sort
+	# %rdi: interval_t intervals[]
+	# %rsi: interval count
+	# TODO: Uses %rax, %rdx, %rcx, preserves other registers
+	shl		$1, %rsi
+	mov		$2, %rax									# %rax = pos
+.L_sort_interval_array__while:							# while %rax < %rsi
+	cmp		%rsi, %rax
+	jge		.L_sort_interval_array__end
+
+	test	%rax, %rax
+	jz		.L_sort_interval_array__increment_pos
+	mov		-0x00(%rdi, %rax, 8), %rdx					# %rdx = a[pos].start
+	mov		-0x10(%rdi, %rax, 8), %rcx					# %rcx = a[pos - 1].start
+	cmp		%rcx, %rdx
+	jg		.L_sort_interval_array__increment_pos
+	jne		.L_sort_interval_array__swap
+	mov		 0x08(%rdi, %rax, 8), %rdx					# %rdx = a[pos].end
+	mov		-0x08(%rdi, %rax, 8), %rcx					# %rcx = a[pos - 1].end
+	jg		.L_sort_interval_array__increment_pos
+
+.L_sort_interval_array__swap:
+	mov		-0x00(%rdi, %rax, 8), %rdx					# %rdx = a[pos].start
+	mov		-0x10(%rdi, %rax, 8), %rcx					# %rcx = a[pos - 1].start
+	mov		%rcx, -0x00(%rdi, %rax, 8)
+	mov		%rdx, -0x10(%rdi, %rax, 8)
+	mov		 0x08(%rdi, %rax, 8), %rdx					# %rdx = a[pos].end
+	mov		-0x08(%rdi, %rax, 8), %rcx					# %rcx = a[pos - 1].end
+	mov		%rcx,  0x08(%rdi, %rax, 8)
+	mov		%rdx, -0x08(%rdi, %rax, 8)
+	sub		$2, %rax
+	jmp		.L_sort_interval_array__while
+
+.L_sort_interval_array__increment_pos:
+	add		$2, %rax
+	jmp		.L_sort_interval_array__while
+
+.L_sort_interval_array__end:
+	shr		$1, %rsi
+	ret
+
+
+merge_intervals:
+	# %rdi: interval_t merged_intervals[]
+	# %rsi: interval_t sorted_intervals[]
+	# %rdx:	interval count
+
+	mov		0x0(%rsi), %rax
+	mov		%rax, 0x0(%rdi)
+	mov		0x8(%rsi), %rax
+	mov		%rax, 0x8(%rdi)
+	jmp		.L_merge_intervals__done
+.L_merge_intervals__start:
+	test	%rdx, %rdx
+	jz		.L_merge_intervals__end
+	mov		0x0(%rsi), %rax							# %rax = start
+	dec		%rax
+	cmp		-0x8(%rdi), %rax
+	jle		.L_merge_intervals__merge
+	mov		0x0(%rsi), %rax
+	mov		%rax, 0x0(%rdi)
+	mov		0x8(%rsi), %rax
+	mov		%rax, 0x8(%rdi)
+	jmp		.L_merge_intervals__done
+.L_merge_intervals__merge:
+	mov		0x8(%rsi, %rax, 8), %rax				# %rax = end
+	mov		%rax, -0x8(%rdi)
+.L_merge_intervals__done:
+	add		$0x16, %rdi
+	add		$0x16, %rsi
+	dec		%rdx
+	jmp		.L_merge_intervals__start
+.L_merge_intervals__end:
+	ret
+
+
 print_input:
 	sub		$0x8, %rsp
 	mov		-0x08(%rbp), %rdi
@@ -116,7 +197,7 @@ print_input:
 
 _start:
 	mov		%rsp, %rbp			# Initialise stack base pointer
-	sub		$0x30, %rsp
+	sub		$0x40, %rsp
 	#      (%rbp) = argc
 	# -0x08(%rbp) = input start
 	# -0x10(%rbp) = input length
@@ -124,6 +205,11 @@ _start:
 	# -0x20(%rbp) = part 2 result
 	# -0x28(%rbp) = instruction_t instructions[]
 	# -0x30(%rbp) = instruction count (instructions size = instruction count * 0x12 bytes)
+	# -0x38(%rbp) = interval_t intervals1[]
+	# -0x40(%rbp) =	interval_t intervals2[]
+	# -0x48(%rbp) =	interval1 count
+	# -0x50(%rbp) =	interval2 count
+	
 
 	movl	(%rbp), %edi		# int argc
 	cmpl	$2, %edi
@@ -165,6 +251,36 @@ _start:
 	jmp		.L_instruction_loop_start
 .L_instruction_loop_end:
 	mov		%rdi, -0x18(%rbp)
+
+
+	mov		$1024 * 128 * 2 * 8 * 2, %rdi		# Allocate 2 * 128 * 1024 * interval_t
+	call	allocate_memory
+	mov		%rax, -0x38(%rbp)
+	add		$1024 * 128 * 2 * 8, %rax
+	mov		%rax, -0x40(%rbp)
+
+	mov		-0x38(%rbp), %rdi
+	movq	$2026, 0x0(%rdi)
+	movq	$2026, 0x8(%rdi)
+	movq	$1, -0x48(%rbp)
+	mov		-0x30(%rbp), %rbx
+.L_reverse_instruction_loop_start:
+	test	%rbx, %rbx
+	jz		.L_reverse_instruction_loop_end
+
+	movq	$0, -0x50(%rbp)
+	mov		-0x48(%rbp), %rdx
+.L_range_loop_start:
+	test	%rdx, %rdx
+	jz		.L_range_loop_end
+
+	dec		%rdx
+	jmp		.L_range_loop_start
+.L_range_loop_end:
+
+	dec		%rbx
+	jmp		.L_reverse_instruction_loop_start
+.L_reverse_instruction_loop_end:
 
 	# =================
 	lea		part_1_msg(%rip), %rdi

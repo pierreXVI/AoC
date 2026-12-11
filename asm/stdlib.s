@@ -314,6 +314,36 @@ reverse_64b_array:
 	ret
 
 
+.global sort_i64_array
+sort_i64_array:											# Gnome sort
+	# %rdi: array start
+	# %rsi: array length
+	# Uses %rax, %rdx, %rcx, preserves other registers
+	mov		$1, %rax									# %rax = pos
+.L_sort_i64_array__while:								# while %rax < %rsi
+	cmp		%rsi, %rax
+	jge		.L_sort_i64_array__end
+
+	test	%rax, %rax
+	jz		.L_sort_i64_array__increment_pos
+	mov		-0x0(%rdi, %rax, 8), %rdx					# %rdx = a[pos]
+	mov		-0x8(%rdi, %rax, 8), %rcx					# %rcx = a[pos - 1]
+	cmp		%rcx, %rdx
+	jge		.L_sort_i64_array__increment_pos
+
+	mov		%rcx, -0x0(%rdi, %rax, 8)
+	mov		%rdx, -0x8(%rdi, %rax, 8)
+	dec		%rax
+	jmp		.L_sort_i64_array__while
+
+.L_sort_i64_array__increment_pos:
+	inc		%rax
+	jmp		.L_sort_i64_array__while
+
+.L_sort_i64_array__end:
+	ret
+
+
 .global open_file
 open_file:
 	# %rdi = const char *file_path
