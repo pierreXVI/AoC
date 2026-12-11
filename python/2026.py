@@ -468,5 +468,54 @@ def day10():
     print("Part 2: ", part2)
 
 
+def day11():
+    with open(utils.get_input(YEAR, 11)) as inp:
+        instructions = []
+        for line in inp:
+            tokens = line[:-1].split()
+            if tokens[2] == "acc":
+                instructions.append([True, int(tokens[4]), None])
+            else:
+                instructions.append([False, int(tokens[2]), None])
+            if len(tokens) > 5:
+                instructions[-1][-1] = (tokens[7], int(tokens[8]))
+
+    part1 = 2026
+    for add, v, cond in instructions:
+        if cond is None or cond[0] == "<" and part1 < cond[1] or cond[0] == ">" and part1 > cond[1]:
+            part1 = v + part1 if add else v - part1
+
+    ranges = [[2026, 2026]]
+    for add, v, cond in instructions[::-1]:
+        new_ranges = []
+        for start, end in ranges:
+            new_start, new_end = (start - v, end - v) if add else (v - end, v - start)
+            if cond is None:
+                new_ranges.append([new_start, new_end])
+            elif cond[0] == "<":
+                if not end < cond[1]:
+                    new_ranges.append([max(start, cond[1]), end])
+                if new_start < cond[1]:
+                    new_ranges.append([new_start, min(new_end, cond[1] - 1)])
+            else:
+                if not start > cond[1]:
+                    new_ranges.append([start, min(end, cond[1])])
+                if new_end > cond[1]:
+                    new_ranges.append([max(new_start, cond[1] + 1), new_end])
+
+        new_ranges.sort()
+        ranges = [new_ranges[0]]
+        for start, end in new_ranges[1:]:
+            if start <= ranges[-1][-1] + 1:
+                ranges[-1][-1] = end
+            else:
+                ranges.append([start, end])
+
+
+    print("Part 1: ", part1)
+    print("Part 2: ", sum(end - start + 1 for start, end in ranges))
+
+
+
 if __name__ == '__main__':
-    utils.time_me(day8)()
+    utils.time_me(day11)()
